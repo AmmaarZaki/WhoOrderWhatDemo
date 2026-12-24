@@ -8,7 +8,7 @@ param(
     [string]$App = 'ca-whoorderwhat-demo',
     [string]$Identity = 'id-whoorderwhat-demo-github',
     # The domain's DNS zone is shared with the portfolio; only the demo's own two records are touched.
-    [string]$DnsResourceGroup = 'rg-portfolio-dns',
+    [string]$DnsResourceGroup = 'rg-ammaarzaki-dns',
     [string]$DnsZone = 'ammaarzaki.com',
     [string]$Subdomain = 'whoorderwhatdemo',
     [string]$Repo = 'AmmaarZaki/WhoOrderWhatDemo',
