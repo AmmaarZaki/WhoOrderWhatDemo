@@ -1,5 +1,7 @@
 # WhoOrderWhat demo
 
+**Try it: https://whoorderwhatdemo.ammaarzaki.com**
+
 Small businesses take orders in direct messages, and copying them out by hand is slow. Paste a message, and
 WhoOrderWhat uses Qwen3 to pull out the customer, products, services, dates and notes. You check the result, save it as an
 order, and download an invoice.

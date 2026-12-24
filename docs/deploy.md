@@ -1,7 +1,8 @@
 # Putting the demo online
 
-The demo runs as one container on Azure Container Apps, in the same environment as the portfolio API. It sleeps when
-nobody is using it, so the first visit after a quiet spell takes longer.
+The demo runs as one container on Azure Container Apps. It sleeps when nobody is using it, so the first visit after a
+quiet spell takes longer. Everything is in the resource group `rg-whoorderwhat-demo`, except two DNS records, which
+have to be in the zone for `ammaarzaki.com`.
 
 ## 1. Create three accounts
 
@@ -9,9 +10,9 @@ Collect these values. Only the Turnstile site key is public.
 
 | Service | What to do | What you need |
 |---|---|---|
-| [Neon](https://neon.com) | Create a free project in **Singapore**, the same region as Azure. Turn **connection pooling off** and choose the **.NET** format | Connection string starting with `Host=` |
+| [Neon](https://neon.com) | Create a free project in **Singapore**, the same region as Azure. Click **Connect** and turn **connection pooling off** | Connection string starting with `postgresql://` |
 | [OpenRouter](https://openrouter.ai) | Buy a small amount of credit and leave **auto top-up off**. Create a key and give it a credit limit | API key |
-| [Cloudflare Turnstile](https://dash.cloudflare.com/?to=/:account/turnstile) | Add a **Managed** widget for the hostname `whoorderwhat.ammaarzaki.com` | Site key and secret key |
+| [Cloudflare Turnstile](https://dash.cloudflare.com/?to=/:account/turnstile) | Add a **Managed** widget for the hostname `whoorderwhatdemo.ammaarzaki.com` | Site key and secret key |
 
 Prepaid credit without auto top-up is the hard limit on what the public demo can ever cost.
 
@@ -41,7 +42,8 @@ connects the web address, and lets GitHub deploy without a stored password.
 ./infra/setup.ps1
 ```
 
-It is safe to run again, for example to replace a key.
+It is safe to run again, for example to replace a key. If it stops partway after saying `Container app ready`, add
+`-KeepKeys` to continue without typing the keys again.
 
 ## 4. Deploy
 
@@ -49,9 +51,11 @@ It is safe to run again, for example to replace a key.
 gh workflow run ci.yml --repo AmmaarZaki/WhoOrderWhatDemo
 ```
 
-**The first deployment is expected to fail**, because GitHub keeps new container packages private and Azure cannot download
-the image. Open the package on GitHub, go to **Package settings**, change its visibility to **Public**, and run the
-command again. After that, every push to `main` is tested and deployed.
+**The first deployment may fail** while GitHub creates the container package. If the image upload says `denied`, run the
+command again. If Azure cannot download the image, open the package on GitHub, go to **Package settings**, change its
+visibility to **Public**, and run it again.
+
+After that, every push to `main` is tested and deployed.
 
 ## 5. Check the live site
 

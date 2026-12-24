@@ -2,14 +2,20 @@
 # Keys are typed at hidden prompts. They go straight to Azure and are never printed or committed.
 # Before running: az login, gh auth login, and push the repository. See docs/deploy.md.
 param(
-    [string]$ResourceGroup = 'rg-portfolio',
-    [string]$Environment = 'cae-portfolio',
+    [string]$ResourceGroup = 'rg-whoorderwhat-demo',
+    [string]$Location = 'southeastasia',
+    [string]$Environment = 'cae-whoorderwhat-demo',
     [string]$App = 'ca-whoorderwhat-demo',
     [string]$Identity = 'id-whoorderwhat-demo-github',
+    # The domain's DNS zone is shared with the portfolio; only the demo's own two records are touched.
     [string]$DnsResourceGroup = 'rg-portfolio-dns',
     [string]$DnsZone = 'ammaarzaki.com',
-    [string]$Subdomain = 'whoorderwhat',
-    [string]$Repo = 'AmmaarZaki/WhoOrderWhatDemo'
+    [string]$Subdomain = 'whoorderwhatdemo',
+    [string]$Repo = 'AmmaarZaki/WhoOrderWhatDemo',
+    # What a new app runs until the first deployment.
+    [string]$Image = 'mcr.microsoft.com/k8se/quickstart:latest',
+    # Continue an earlier run without typing the keys again. The app must already exist.
+    [switch]$KeepKeys
 )
 $ErrorActionPreference = 'Stop'
 
@@ -25,75 +31,99 @@ function Read-Secret([string]$Prompt) {
     $value
 }
 
+# Neon shows a postgresql:// address by default; the app needs the .NET form. Accepts either.
+function ConvertTo-DotNetConnectionString([string]$Value) {
+    if ($Value -match '^Host=') { return $Value }
+    if ($Value -notmatch '^postgres(ql)?://') { throw 'That is not a Neon connection string. It starts with postgresql:// or Host=' }
+    $uri = [Uri]$Value
+    $user, $password = $uri.UserInfo -split ':', 2 | ForEach-Object { [Uri]::UnescapeDataString($_) }
+    if (-not $password) { throw 'The connection string has no password in it. Show the password in Neon, then copy it again.' }
+    $builder = New-Object System.Data.Common.DbConnectionStringBuilder
+    $builder.Add('Host', $uri.Host)
+    $builder.Add('Database', $uri.AbsolutePath.Trim('/'))
+    $builder.Add('Username', $user)
+    $builder.Add('Password', $password)
+    $builder.Add('SSL Mode', 'Require')
+    $builder.ConnectionString
+}
+
 $hostname = "$Subdomain.$DnsZone"
 $account = Invoke-Checked { az account show -o json } 'reading your Azure account' | Out-String | ConvertFrom-Json
 Write-Host "This sets up https://$hostname in the '$($account.name)' subscription."
 
-# ---- Keys ----
-$database = Read-Secret 'Neon connection string (.NET format, starting with Host=)'
-if ($database -notmatch '^Host=') { throw 'Use the .NET connection string from Neon. It starts with Host=' }
-$openRouterKey = Read-Secret 'OpenRouter API key'
-$turnstileSiteKey = (Read-Host 'Turnstile site key (public)').Trim()
-$turnstileSecret = Read-Secret 'Turnstile secret key'
+if (-not $KeepKeys) {
+    # ---- Keys ----
+    $database = ConvertTo-DotNetConnectionString (Read-Secret 'Neon connection string')
+    $openRouterKey = Read-Secret 'OpenRouter API key'
+    $turnstileSiteKey = (Read-Host 'Turnstile site key (public)').Trim()
+    $turnstileSecret = Read-Secret 'Turnstile secret key'
 
-$random = New-Object byte[] 32
-[Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($random)
-$ipHashKey = [Convert]::ToBase64String($random)
+    $random = New-Object byte[] 32
+    [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($random)
+    $ipHashKey = [Convert]::ToBase64String($random)
 
-# ---- Container app ----
-$existing = Invoke-Checked { az containerapp list -g $ResourceGroup --query "[?name=='$App'].properties.template.containers[0].image" -o tsv } 'looking for the app'
-# The first deployment replaces this placeholder with the real image.
-$image = if ($existing) { $existing } else { 'mcr.microsoft.com/k8se/quickstart:latest' }
-# Kept as they are, or updating the app would disconnect its web address.
-$domains = @()
-if ($existing) {
-    $domains = @(Invoke-Checked { az containerapp hostname list -g $ResourceGroup -n $App -o json } 'reading the web address' | Out-String | ConvertFrom-Json | ForEach-Object { $_ })
-}
-$managedEnvironment = Invoke-Checked { az containerapp env show -g $ResourceGroup -n $Environment --query '{id:id,location:location}' -o json } 'finding the environment' | Out-String | ConvertFrom-Json
+    # ---- Resource group and environment ----
+    Invoke-Checked { az group create -n $ResourceGroup -l $Location -o none } 'creating the resource group' | Out-Null
+    $environments = Invoke-Checked { az containerapp env list -g $ResourceGroup --query '[].name' -o tsv } 'looking for the environment'
+    if ($environments -notcontains $Environment) {
+        Write-Host 'Creating the environment. This can take a few minutes.'
+        Invoke-Checked { az containerapp env create -g $ResourceGroup -n $Environment -l $Location --logs-destination none -o none } 'creating the environment' | Out-Null
+    }
 
-$definition = @{
-    location   = $managedEnvironment.location
-    properties = @{
-        managedEnvironmentId = $managedEnvironment.id
-        configuration        = @{
-            ingress = @{ external = $true; targetPort = 8080; allowInsecure = $false; customDomains = $domains }
-            secrets = @(
-                @{ name = 'database'; value = $database }
-                @{ name = 'openrouter-key'; value = $openRouterKey }
-                @{ name = 'turnstile-secret'; value = $turnstileSecret }
-                @{ name = 'ip-hash-key'; value = $ipHashKey }
-            )
-        }
-        template             = @{
-            containers = @(@{
-                    name      = 'app'
-                    image     = $image
-                    resources = @{ cpu = 0.25; memory = '0.5Gi' }
-                    env       = @(
-                        @{ name = 'ConnectionStrings__DefaultConnection'; secretRef = 'database' }
-                        @{ name = 'OpenRouter__ApiKey'; secretRef = 'openrouter-key' }
-                        @{ name = 'Turnstile__SiteKey'; value = $turnstileSiteKey }
-                        @{ name = 'Turnstile__SecretKey'; secretRef = 'turnstile-secret' }
-                        @{ name = 'Usage__IpHashKey'; secretRef = 'ip-hash-key' }
-                    )
-                })
-            # Sleeps when idle, so it costs nothing. One copy at most: the short-term rate limits are kept in memory.
-            scale      = @{ minReplicas = 0; maxReplicas = 1 }
+    # ---- Container app ----
+    $existing = Invoke-Checked { az containerapp list -g $ResourceGroup --query "[?name=='$App'].properties.template.containers[0].image" -o tsv } 'looking for the app'
+    $currentImage = if ($existing) { $existing } else { $Image }
+    # Kept as they are, or updating the app would disconnect its web address.
+    $domains = @()
+    if ($existing) {
+        $domains = @(Invoke-Checked { az containerapp hostname list -g $ResourceGroup -n $App -o json } 'reading the web address' | Out-String | ConvertFrom-Json | ForEach-Object { $_ })
+    }
+    $managedEnvironment = Invoke-Checked { az containerapp env show -g $ResourceGroup -n $Environment --query '{id:id,location:location}' -o json } 'finding the environment' | Out-String | ConvertFrom-Json
+
+    $definition = @{
+        location   = $managedEnvironment.location
+        properties = @{
+            managedEnvironmentId = $managedEnvironment.id
+            configuration        = @{
+                ingress = @{ external = $true; targetPort = 8080; allowInsecure = $false; customDomains = $domains }
+                secrets = @(
+                    @{ name = 'database'; value = $database }
+                    @{ name = 'openrouter-key'; value = $openRouterKey }
+                    @{ name = 'turnstile-secret'; value = $turnstileSecret }
+                    @{ name = 'ip-hash-key'; value = $ipHashKey }
+                )
+            }
+            template             = @{
+                containers = @(@{
+                        name      = 'app'
+                        image     = $currentImage
+                        resources = @{ cpu = 0.25; memory = '0.5Gi' }
+                        env       = @(
+                            @{ name = 'ConnectionStrings__DefaultConnection'; secretRef = 'database' }
+                            @{ name = 'OpenRouter__ApiKey'; secretRef = 'openrouter-key' }
+                            @{ name = 'Turnstile__SiteKey'; value = $turnstileSiteKey }
+                            @{ name = 'Turnstile__SecretKey'; secretRef = 'turnstile-secret' }
+                            @{ name = 'Usage__IpHashKey'; secretRef = 'ip-hash-key' }
+                        )
+                    })
+                # Sleeps when idle, so it costs nothing. One copy at most: the short-term rate limits are kept in memory.
+                scale      = @{ minReplicas = 0; maxReplicas = 1 }
+            }
         }
     }
-}
 
-# A file, because keys on a command line can be seen by other programs.
-$file = Join-Path ([IO.Path]::GetTempPath()) "$([Guid]::NewGuid()).yaml"
-try {
-    [IO.File]::WriteAllText($file, ($definition | ConvertTo-Json -Depth 10))
-    $verb = if ($existing) { 'update' } else { 'create' }
-    Invoke-Checked { az containerapp $verb -g $ResourceGroup -n $App --yaml $file -o none } 'saving the container app' | Out-Null
+    # A file, because keys on a command line can be seen by other programs.
+    $file = Join-Path ([IO.Path]::GetTempPath()) "$([Guid]::NewGuid()).yaml"
+    try {
+        [IO.File]::WriteAllText($file, ($definition | ConvertTo-Json -Depth 10))
+        $verb = if ($existing) { 'update' } else { 'create' }
+        Invoke-Checked { az containerapp $verb -g $ResourceGroup -n $App --yaml $file -o none } 'saving the container app' | Out-Null
+    }
+    finally {
+        Remove-Item $file -Force -ErrorAction SilentlyContinue
+    }
+    Write-Host 'Container app ready.'
 }
-finally {
-    Remove-Item $file -Force -ErrorAction SilentlyContinue
-}
-Write-Host 'Container app ready.'
 
 # ---- Web address ----
 $details = Invoke-Checked { az containerapp show -g $ResourceGroup -n $App --query '{fqdn:properties.configuration.ingress.fqdn,code:properties.customDomainVerificationId,id:id}' -o json } 'reading the app' | Out-String | ConvertFrom-Json
@@ -104,7 +134,11 @@ if ($codes -notcontains $details.code) {
 }
 $bound = Invoke-Checked { az containerapp hostname list -g $ResourceGroup -n $App --query "[?name=='$hostname' && bindingType=='SniEnabled'].name" -o tsv } 'checking the certificate'
 if (-not $bound) {
-    Write-Host 'Requesting the certificate. This can take several minutes.'
+    $added = Invoke-Checked { az containerapp hostname list -g $ResourceGroup -n $App --query "[?name=='$hostname'].name" -o tsv } 'checking the web address'
+    if (-not $added) {
+        Invoke-Checked { az containerapp hostname add -g $ResourceGroup -n $App --hostname $hostname -o none } 'adding the web address' | Out-Null
+    }
+    Write-Host 'Requesting the certificate. This can take up to 20 minutes.'
     Invoke-Checked { az containerapp hostname bind -g $ResourceGroup -n $App --hostname $hostname --environment $Environment --validation-method CNAME -o none } 'requesting the certificate' | Out-Null
 }
 Write-Host "https://$hostname is connected."
