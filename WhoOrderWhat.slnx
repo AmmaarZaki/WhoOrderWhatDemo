@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/WhoOrderWhat.Client/WhoOrderWhat.Client.csproj" />
+    <Project Path="src/WhoOrderWhat.DataAccess/WhoOrderWhat.DataAccess.csproj" />
+    <Project Path="src/WhoOrderWhat.Repository/WhoOrderWhat.Repository.csproj" />
+    <Project Path="src/WhoOrderWhat.Service/WhoOrderWhat.Service.csproj" />
+    <Project Path="src/WhoOrderWhat.Shared/WhoOrderWhat.Shared.csproj" />
+    <Project Path="src/WhoOrderWhat.WebApi/WhoOrderWhat.WebApi.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/WhoOrderWhat.OllamaEvalTests/WhoOrderWhat.OllamaEvalTests.csproj" />
+    <Project Path="tests/WhoOrderWhat.UnitTests/WhoOrderWhat.UnitTests.csproj" />
+  </Folder>
+</Solution>

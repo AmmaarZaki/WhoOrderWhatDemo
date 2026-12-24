@@ -1,0 +1,4 @@
+<section class="inbox">
+  <app-extract-message (extracted)="onExtracted($event)" />
+  <app-create-order #review [extracted]="extractedOrder()" />
+</section>

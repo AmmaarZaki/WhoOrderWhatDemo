@@ -1,0 +1,84 @@
+<mat-card appearance="outlined">
+
+  <mat-card-header>
+    <mat-card-title>Extract order from DM</mat-card-title>
+    <mat-card-subtitle>Paste the conversation and let AI pull out the customer, products and services.</mat-card-subtitle>
+  </mat-card-header>
+
+  <form [formGroup]="form" (ngSubmit)="onExtractMessage()">
+
+    <mat-card-content>
+
+      <mat-form-field class="full-width" appearance="outline">
+        <mat-label>DM conversation</mat-label>
+        <textarea
+          #conversation
+          matInput
+          rows="4"
+          [attr.maxlength]="maxLength"
+          placeholder="Ex. Hi! Can I get 2 dozen bagels and 1 sourdough for Friday?"
+          formControlName="conversationText">
+        </textarea>
+        <mat-hint align="end">{{ form.controls.conversationText.value.length }} / {{ maxLength }}</mat-hint>
+        @if (form.controls.conversationText.touched && form.controls.conversationText.hasError('required')) {
+          <mat-error>Conversation is required.</mat-error>
+        }
+      </mat-form-field>
+
+      <p class="privacy">
+        Please don't paste real personal data. Messages are sent to a third-party AI provider and aren't saved by this
+        demo.
+      </p>
+
+      <div #botCheck></div>
+
+      @if (errorMessage()) {
+        <p class="error-text" role="alert">{{ errorMessage() }}</p>
+      }
+    </mat-card-content>
+
+    <mat-card-actions align="end">
+      @if (workspace(); as current) {
+        <span class="remaining">
+          {{ current.extractionsRemaining }} of {{ current.extractionsPerDay }} AI extractions left today
+        </span>
+      }
+      <button mat-stroked-button type="button" (click)="onClear()" [disabled]="isLoading()">
+        Clear
+      </button>
+      <button
+        mat-flat-button
+        color="primary"
+        type="submit"
+        [disabled]="form.invalid || isLoading() || limitReached()">
+        @if (isLoading()) {
+          <mat-spinner diameter="20" aria-label="Extracting" />
+        } @else {
+          Extract
+        }
+      </button>
+    </mat-card-actions>
+  </form>
+</mat-card>
+
+<mat-card appearance="outlined">
+  <mat-card-header>
+    <mat-card-title>Try an example</mat-card-title>
+    <mat-card-subtitle>Pick a DM to fill in the box above, then press Extract.</mat-card-subtitle>
+  </mat-card-header>
+
+  <mat-card-content>
+    <div class="examples" role="group" aria-label="Example DMs">
+      @for (example of examples; track example.label) {
+        <button
+          mat-stroked-button
+          type="button"
+          class="example"
+          [disabled]="isLoading()"
+          (click)="useExample(example.text)">
+          {{ example.label }}
+        </button>
+      }
+    </div>
+  </mat-card-content>
+</mat-card>

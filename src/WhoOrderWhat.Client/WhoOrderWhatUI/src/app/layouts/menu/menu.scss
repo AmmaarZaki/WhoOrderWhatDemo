@@ -1,0 +1,167 @@
+@use '../../shared/styles/topbar';
+
+:host {
+  display: block;
+  height: 100%;
+}
+
+/* ---- Bottom navigation ---- */
+.bottom-nav {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0.4rem 0.6rem calc(0.4rem + env(safe-area-inset-bottom));
+  background: linear-gradient(90deg, var(--brand-primary-dark) 0%, var(--brand-primary-darker) 100%);
+  box-shadow: 0 -6px 18px rgba(61, 26, 13, 0.18);
+}
+
+.bottom-nav-link {
+  position: relative;
+  flex: 0 1 112px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 0.45rem 0.25rem 0.4rem;
+  border-radius: 12px;
+  color: rgba(255, 255, 255, 0.78);
+  text-decoration: none;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.bottom-nav-link:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+.bottom-nav-link:focus-visible {
+  outline: 2px solid var(--brand-accent-soft);
+  outline-offset: 1px;
+}
+
+.bottom-nav-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.active-link {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+
+.active-link mat-icon {
+  color: var(--brand-accent-soft);
+}
+
+.active-link .bottom-nav-label {
+  font-weight: 700;
+}
+
+/* Mustard indicator bar along the top edge of the active item. */
+.active-link::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 22px;
+  height: 3px;
+  border-radius: 0 0 999px 999px;
+  background: var(--brand-accent);
+}
+
+/* ---- Content area ---- */
+.layout {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--app-bg);
+}
+
+.topbar-title {
+  font-weight: 600;
+  font-size: 1.1rem;
+  letter-spacing: -0.01em;
+}
+
+.topbar-business {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+/* ---- Demo banner ---- */
+.demo-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem 1rem;
+  padding: 0.35rem 1rem;
+  background: #fbebdc;
+  color: var(--brand-primary-darker);
+  font-size: 0.82rem;
+}
+
+.demo-actions {
+  display: inline-flex;
+  gap: 0.9rem;
+}
+
+.demo-link {
+  padding: 0.2rem 0;
+  border: none;
+  background: none;
+  color: var(--brand-primary-dark);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.demo-link:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.page {
+  flex: 1;
+  min-height: 0;
+  padding: 1rem 1rem 1rem;
+  overflow: auto;
+}
+
+@media (max-width: 599px) {
+  .page {
+    padding: 1.25rem 1rem 2rem;
+  }
+
+  /* Phone: the page title would crowd the bar. */
+  .topbar-title {
+    display: none;
+  }
+
+  .bottom-nav {
+    padding-inline: 0.25rem;
+    gap: 0;
+  }
+
+  .bottom-nav-link {
+    flex: 1 1 0;
+  }
+
+  .bottom-nav-label {
+    font-size: 0.65rem;
+    letter-spacing: 0;
+  }
+}

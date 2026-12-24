@@ -1,0 +1,143 @@
+<div class="doc-panel">
+  <div class="doc-preview">
+    <div class="doc-head">
+      <h3 class="doc-title">Invoice</h3>
+      <span class="doc-number">#{{ order().number }}</span>
+    </div>
+
+    <div class="doc-parties">
+      <div class="doc-party">
+        <div class="doc-party-label">Bill To</div>
+        <div class="doc-party-name">{{ order().customer.name }}</div>
+        @if (order().customer.address) {
+          <div class="doc-party-line">{{ order().customer.address }}</div>
+        }
+        @if (order().customer.email) {
+          <div class="doc-party-line">{{ order().customer.email }}</div>
+        }
+        @if (order().customer.phone) {
+          <div class="doc-party-line">{{ order().customer.phone }}</div>
+        }
+      </div>
+
+      <div class="doc-party">
+        <div class="doc-party-label">Bill From</div>
+        @if (seller; as business) {
+          <div class="doc-party-name">{{ business.name }}</div>
+          @if (business.address) {
+            <div class="doc-party-line">{{ business.address }}</div>
+          }
+          @if (business.email) {
+            <div class="doc-party-line">{{ business.email }}</div>
+          }
+          @if (business.phoneNumber) {
+            <div class="doc-party-line">{{ business.phoneNumber }}</div>
+          }
+        }
+      </div>
+    </div>
+
+    <div class="doc-items-scroll">
+      <table class="doc-items">
+        <thead>
+          <tr>
+            <th class="col-desc">Description</th>
+            <th class="col-num">{{ deliveryHeader() }}</th>
+            <th class="col-num">Quantity</th>
+            <th class="col-num">Unit Price</th>
+            <th class="col-num">Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (product of order().products; track $index) {
+            <tr>
+              <td>{{ product.name }}</td>
+              <td class="col-num">{{ product.deliveryDate | date: 'dd MMM yyyy' }}</td>
+              <td class="col-num">{{ product.quantity }}</td>
+              <td class="col-num">{{ product.priceAtOrderCreation | appCurrency }}</td>
+              <td class="col-num">{{ product.priceAtOrderCreation * product.quantity | appCurrency }}</td>
+            </tr>
+          }
+          @for (service of order().solutions; track $index) {
+            <tr>
+              <td>{{ service.name }}</td>
+              <td class="col-num">{{ service.deliveryDate | date: 'h:mm a - dd MMM yyyy' }}</td>
+              <td class="col-num">1</td>
+              <td class="col-num">{{ service.priceAtOrderCreation | appCurrency }}</td>
+              <td class="col-num">{{ service.priceAtOrderCreation | appCurrency }}</td>
+            </tr>
+          }
+          @if (order().products.length === 0 && order().solutions.length === 0) {
+            <tr>
+              <td colspan="5" class="muted">No line items.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="doc-totals" [formGroup]="form">
+      <div class="total-row">
+        <span>Subtotal</span>
+        <span>{{ order().totalPrice | appCurrency }}</span>
+      </div>
+
+      <div class="extra-costs" formArrayName="extras">
+        @for (cost of extras.controls; track $index) {
+          <div class="extra-row" [formGroupName]="$index">
+            <mat-form-field class="extra-name" appearance="outline" subscriptSizing="dynamic">
+              <mat-label>Cost name</mat-label>
+              <input matInput formControlName="name" placeholder="e.g. Shipping, Tax" />
+              @if (cost.controls.name.touched && cost.controls.name.hasError('required')) {
+                <mat-error>Enter a name.</mat-error>
+              }
+            </mat-form-field>
+
+            <mat-form-field class="extra-price" appearance="outline" subscriptSizing="dynamic">
+              <mat-label>Amount</mat-label>
+              <button
+                matIconPrefix
+                mat-icon-button
+                type="button"
+                class="stepper-btn"
+                [disabled]="cost.controls.price.value <= 0"
+                (click)="step(cost.controls.price, -1)"
+                aria-label="Decrease amount">
+                <mat-icon>remove</mat-icon>
+              </button>
+              <input matInput type="number" min="0" step="0.01" formControlName="price" />
+              <button
+                matIconSuffix
+                mat-icon-button
+                type="button"
+                class="stepper-btn"
+                (click)="step(cost.controls.price, 1)"
+                aria-label="Increase amount">
+                <mat-icon>add</mat-icon>
+              </button>
+            </mat-form-field>
+
+            <button
+              mat-icon-button
+              type="button"
+              class="extra-remove"
+              aria-label="Remove extra cost"
+              (click)="removeExtraCost($index)">
+              <mat-icon>delete</mat-icon>
+            </button>
+          </div>
+        }
+      </div>
+
+      <button mat-stroked-button type="button" class="add-extra" (click)="addExtraCost()">
+        <mat-icon>add</mat-icon>
+        Add Extra Costs
+      </button>
+
+      <div class="total-row total-row--grand">
+        <span>Amount Due</span>
+        <span>{{ grandTotal() | appCurrency }}</span>
+      </div>
+    </div>
+  </div>
+</div>

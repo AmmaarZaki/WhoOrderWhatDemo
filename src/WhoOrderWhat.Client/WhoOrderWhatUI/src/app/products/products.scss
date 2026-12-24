@@ -1,0 +1,53 @@
+:host {
+  display: block;
+}
+
+.toolbar-spacer {
+  flex: 1 1 auto;
+}
+
+.clickable-row {
+  cursor: pointer;
+}
+
+/* Status pill rendered as a clickable button that toggles the product status. */
+.status-button {
+  cursor: pointer;
+  font-family: inherit;
+  border: 1px dashed color-mix(in srgb, currentColor 45%, transparent);
+  transition:
+    filter 0.15s ease,
+    box-shadow 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.status-button .status-icon {
+  font-size: 15px;
+  width: 15px;
+  height: 15px;
+  line-height: 15px;
+  opacity: 0.75;
+  transition:
+    transform 0.3s ease,
+    opacity 0.15s ease;
+}
+
+.status-button:hover {
+  filter: brightness(0.96);
+  box-shadow: var(--shadow-sm);
+  border-color: currentColor;
+}
+
+.status-button:hover .status-icon {
+  opacity: 1;
+  transform: rotate(180deg);
+}
+
+.status-button:active {
+  filter: brightness(0.9);
+}
+
+.status-button:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 2px;
+}

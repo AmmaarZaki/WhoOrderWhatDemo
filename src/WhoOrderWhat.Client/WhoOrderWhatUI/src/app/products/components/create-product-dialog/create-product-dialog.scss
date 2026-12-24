@@ -1,0 +1,36 @@
+.product-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding-top: 0.5rem;
+  min-width: min(420px, 82vw);
+}
+
+.product-form mat-form-field {
+  width: 100%;
+}
+
+/* Custom +/- steppers replace the native number spinners on the price field. */
+.price-field input[type='number'] {
+  -moz-appearance: textfield;
+  text-align: center;
+}
+
+.price-field input[type='number']::-webkit-inner-spin-button,
+.price-field input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.stepper-btn {
+  flex-shrink: 0;
+}
+
+.dialog-actions {
+  display: flex;
+  align-items: center;
+}
+
+.dialog-actions .spacer {
+  flex: 1 1 auto;
+}

@@ -1,0 +1,142 @@
+:host {
+  display: block;
+}
+
+/* Scroll the rows inside the card (header sticks to the top of this box);
+   the paginator sits outside it so it stays pinned below. */
+.table-wrap {
+  overflow: hidden;
+}
+
+.clickable-row {
+  cursor: pointer;
+}
+
+.toolbar-spacer {
+  flex: 1 1 auto;
+}
+
+.table-scroll {
+  overflow: auto;
+  max-height: calc(100dvh - 19rem);
+}
+
+/* ---- Product pills (name + quantity), one per line ---- */
+.order-products {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  max-width: 340px;
+  padding-block: 0.4rem;
+}
+
+.product-row {
+  display: flex;
+  align-items: center;
+}
+
+.delivery-dates {
+  display: flex;
+  flex-direction: column;
+}
+
+.delivery-row {
+  display: flex;
+  align-items: center;
+}
+
+/* When an order's products have different delivery dates, split the Product and
+   Delivery date columns into aligned rows (one per product) separated by dividers. */
+.order-products.grouped {
+  align-items: stretch;
+  gap: 0;
+  padding-block: 0;
+}
+
+.order-products.grouped .product-row,
+.delivery-row {
+  min-height: 40px;
+}
+
+.order-products.grouped .product-row + .product-row,
+.delivery-row + .delivery-row {
+  border-top: 1px solid var(--mat-sys-outline-variant);
+}
+
+.product-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: nowrap;
+  /* Tinted from --pill-color so products (olive) and services (rust) share one recipe. */
+  background: color-mix(in srgb, var(--pill-color) 16%, var(--mat-sys-surface));
+  color: var(--pill-color);
+  border: 1px solid color-mix(in srgb, var(--pill-color) 32%, transparent);
+}
+
+/* Products = olive green, Services = rust. */
+.product-pill--product {
+  --pill-color: #4d6119;
+}
+
+.product-pill--service {
+  --pill-color: #9a3412;
+}
+
+.product-pill .qty {
+  font-weight: 700;
+  color: var(--pill-color);
+}
+
+.muted {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+/* Status pill rendered as a clickable button that cycles the order status. */
+.status-button {
+  cursor: pointer;
+  font-family: inherit;
+  /* Dashed outline + trailing icon signal that the pill is an actionable button. */
+  border: 1px dashed color-mix(in srgb, currentColor 45%, transparent);
+  transition:
+    filter 0.15s ease,
+    box-shadow 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.status-button .status-icon {
+  font-size: 15px;
+  width: 15px;
+  height: 15px;
+  line-height: 15px;
+  opacity: 0.75;
+  transition:
+    transform 0.3s ease,
+    opacity 0.15s ease;
+}
+
+.status-button:hover {
+  filter: brightness(0.96);
+  box-shadow: var(--shadow-sm);
+  border-color: currentColor;
+}
+
+.status-button:hover .status-icon {
+  opacity: 1;
+  transform: rotate(180deg);
+}
+
+.status-button:active {
+  filter: brightness(0.9);
+}
+
+.status-button:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 2px;
+}

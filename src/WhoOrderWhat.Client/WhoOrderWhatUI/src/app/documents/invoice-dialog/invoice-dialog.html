@@ -1,0 +1,25 @@
+<app-dialog-shell [title]="'Invoice — Order #' + order.number">
+  <app-document-panel #panel [order]="order" />
+
+  <div mat-dialog-actions appDialogActions class="doc-actions">
+    <span class="spacer"></span>
+    <button mat-stroked-button type="button" (click)="panel.share()" [disabled]="panel.isGenerating()">
+      <mat-icon>share</mat-icon>
+      Share
+    </button>
+
+    <button
+      mat-flat-button
+      color="primary"
+      type="button"
+      (click)="panel.download()"
+      [class.btn-loading]="panel.isGenerating()"
+      [disabled]="panel.isGenerating()">
+      <mat-icon>download</mat-icon>
+      Download
+      @if (panel.isGenerating()) {
+        <mat-spinner class="btn-spinner" diameter="20" />
+      }
+    </button>
+  </div>
+</app-dialog-shell>

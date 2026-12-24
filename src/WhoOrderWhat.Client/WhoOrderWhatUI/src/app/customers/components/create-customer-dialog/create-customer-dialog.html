@@ -1,0 +1,43 @@
+<app-dialog-shell title="Add customer">
+  <form [formGroup]="form" class="customer-form">
+    <mat-form-field appearance="outline">
+      <mat-label>Name</mat-label>
+      <input matInput formControlName="name" />
+      @if (form.controls.name.touched && form.controls.name.hasError('required')) {
+        <mat-error>Name is required.</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Email (optional)</mat-label>
+      <input matInput type="email" formControlName="email" />
+      @if (form.controls.email.touched && form.controls.email.hasError('email')) {
+        <mat-error>Enter a valid email.</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Phone (optional)</mat-label>
+      <input matInput formControlName="phone" />
+      @if (form.controls.phone.touched && form.controls.phone.hasError('phone')) {
+        <mat-error>Enter a valid phone number.</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Address (optional)</mat-label>
+      <input matInput formControlName="address" />
+    </mat-form-field>
+  </form>
+
+  <div mat-dialog-actions appDialogActions class="dialog-actions">
+    <span class="spacer"></span>
+    <button mat-flat-button color="primary" (click)="onSave()" [disabled]="isSaving()">
+      @if (isSaving()) {
+        <mat-spinner diameter="20" />
+      } @else {
+        Add customer
+      }
+    </button>
+  </div>
+</app-dialog-shell>

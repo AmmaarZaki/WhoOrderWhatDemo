@@ -1,0 +1,8 @@
+.inbox {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-width: 960px;
+  margin: 0 auto;
+  animation: page-fade 0.3s ease both;
+}

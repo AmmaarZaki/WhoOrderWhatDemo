@@ -1,0 +1,129 @@
+# test -> deploy      on every pull request and every push to main
+#                     (deploy only on main, and only once infra/setup.ps1 has been run)
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to a pull request cancels the run in progress; runs on main always finish.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test-api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: ci-only
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      WHOORDERWHAT_TEST_POSTGRES: Host=localhost;Port=5432;Username=postgres;Password=ci-only
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      # The AI tests need Ollama or a paid key, so they are run by hand (see the README).
+      - run: dotnet test tests/WhoOrderWhat.UnitTests
+
+  test-ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: src/WhoOrderWhat.Client/WhoOrderWhatUI
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: src/WhoOrderWhat.Client/WhoOrderWhatUI/package-lock.json
+      - run: npm ci
+      - run: npm test -- --watch=false
+      - run: npm run build
+
+  deploy:
+    needs: [test-api, test-ui]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.CONTAINER_APP != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Azure trusts only tokens issued for this environment, so pull requests can never deploy.
+    environment:
+      name: production
+      url: ${{ vars.APP_URL }}
+    permissions:
+      contents: read
+      packages: write # push the image to GHCR
+      id-token: write # sign in to Azure without a stored password
+    env:
+      RESOURCE_GROUP: ${{ vars.RESOURCE_GROUP }}
+      CONTAINER_APP: ${{ vars.CONTAINER_APP }}
+      APP_URL: ${{ vars.APP_URL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # GHCR names must be lowercase. One tag per commit, so every image says what is in it.
+      - name: Work out the image name
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/whoorderwhat-demo:${GITHUB_SHA}" >> "$GITHUB_ENV"
+      - name: Build and push the image
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker build --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" --tag "$IMAGE" .
+          docker push "$IMAGE"
+      - name: Sign in to Azure
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      # Changes only the image; settings and secrets carry over. The suffix is new on every run, so
+      # re-running a failed deploy makes a fresh revision.
+      - name: Deploy
+        id: deploy
+        env:
+          SUFFIX: gh-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          az extension add --name containerapp --upgrade --only-show-errors
+          revision=$(az containerapp update --resource-group "$RESOURCE_GROUP" --name "$CONTAINER_APP" \
+            --image "$IMAGE" --revision-suffix "$SUFFIX" \
+            --query properties.latestRevisionName --output tsv)
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+      # Wait for the new revision itself, so an answer from the old one cannot pass for it.
+      - name: Check the site is up
+        env:
+          REVISION: ${{ steps.deploy.outputs.revision }}
+        run: |
+          deadline=$((SECONDS + 300))
+          while [ "$SECONDS" -lt "$deadline" ]; do
+            ready=$(az containerapp show --resource-group "$RESOURCE_GROUP" --name "$CONTAINER_APP" \
+              --query properties.latestReadyRevisionName --output tsv || true)
+            if [ "$ready" = "$REVISION" ]; then
+              status=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 30 "$APP_URL" || true)
+              echo "$REVISION is ready; $APP_URL answered $status"
+              [ "$status" = "200" ] && exit 0
+            else
+              echo "Waiting for $REVISION (ready now: ${ready:-none})"
+            fi
+            sleep 10
+          done
+          echo "::error::$APP_URL did not answer 200 on $REVISION within 5 minutes"
+          exit 1

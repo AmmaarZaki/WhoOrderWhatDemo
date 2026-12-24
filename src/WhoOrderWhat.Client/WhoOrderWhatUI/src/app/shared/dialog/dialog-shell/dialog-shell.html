@@ -1,0 +1,10 @@
+<button mat-icon-button class="shell-close" (click)="dialogRef.close()" aria-label="Close">
+  <mat-icon>close</mat-icon>
+</button>
+@if (title()) {
+  <h2 mat-dialog-title class="shell-title">{{ title() }}</h2>
+}
+<mat-dialog-content class="shell-content">
+  <ng-content />
+</mat-dialog-content>
+<ng-content select="[appDialogActions]" />

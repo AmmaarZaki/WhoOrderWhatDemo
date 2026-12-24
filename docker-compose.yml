@@ -1,0 +1,15 @@
+# Local development database. Port 5433 avoids clashing with a PostgreSQL already installed on 5432.
+name: whoorderwhat-demo
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: whoorderwhat_demo
+      POSTGRES_PASSWORD: local-dev-only
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+volumes:
+  postgres-data:

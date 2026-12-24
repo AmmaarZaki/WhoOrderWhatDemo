@@ -1,0 +1,174 @@
+<app-dialog-shell [title]="'Order #' + orderNumber">
+  <form [formGroup]="form" class="edit-form">
+    <section class="section">
+      <h3 class="section-title">Customer</h3>
+      <mat-form-field class="full" appearance="outline">
+        <mat-label>Customer</mat-label>
+        <mat-select formControlName="customerId">
+          @for (customer of customers(); track customer.id) {
+            <mat-option [value]="customer.id">
+              {{ customer.name }}@if (customer.email) {
+                <span class="muted">&nbsp;({{ customer.email }})</span>
+              }
+            </mat-option>
+          }
+        </mat-select>
+        @if (form.controls.customerId.touched && form.controls.customerId.hasError('required')) {
+          <mat-error>Select a customer.</mat-error>
+        }
+      </mat-form-field>
+    </section>
+
+    <section class="section">
+      <h3 class="section-title">Products &amp; Services</h3>
+
+      <div class="product-lines" formArrayName="lines">
+        @for (line of lines.controls; track $index) {
+          <div class="product-line" [formGroupName]="$index">
+            <div class="line-fields" [class.line-fields--service]="lineKind(line) === 'service'">
+              <mat-form-field class="line-product" appearance="outline">
+                <mat-label>Product / Service</mat-label>
+                <mat-select
+                  formControlName="selection"
+                  (selectionChange)="onSelectionChange(line, $event.value)">
+                  <mat-select-trigger>{{ selectionName(line.controls.selection.value) }}</mat-select-trigger>
+                  <mat-optgroup label="Products">
+                    @for (product of catalogue(); track product.id) {
+                      <mat-option [value]="'product:' + product.id">
+                        {{ product.name }} — {{ product.price | appCurrency }}
+                      </mat-option>
+                    }
+                  </mat-optgroup>
+                  <mat-optgroup label="Services">
+                    @for (service of serviceCatalogue(); track service.id) {
+                      <mat-option [value]="'service:' + service.id">
+                        {{ service.name }} — {{ service.price | appCurrency }}
+                      </mat-option>
+                    }
+                  </mat-optgroup>
+                </mat-select>
+                @if (line.controls.selection.touched && line.controls.selection.hasError('required')) {
+                  <mat-error>Select a product or service.</mat-error>
+                }
+              </mat-form-field>
+
+              <mat-form-field class="line-price" appearance="outline">
+                <mat-label>Price</mat-label>
+                <button
+                  matIconPrefix
+                  mat-icon-button
+                  type="button"
+                  class="stepper-btn"
+                  [disabled]="line.controls.price.value <= 0"
+                  (click)="step(line.controls.price, -1, 0)"
+                  aria-label="Decrease price">
+                  <mat-icon>remove</mat-icon>
+                </button>
+                <input matInput type="number" min="0" step="0.01" formControlName="price" />
+                <button
+                  matIconSuffix
+                  mat-icon-button
+                  type="button"
+                  class="stepper-btn"
+                  (click)="step(line.controls.price, 1, 0)"
+                  aria-label="Increase price">
+                  <mat-icon>add</mat-icon>
+                </button>
+              </mat-form-field>
+
+              @if (lineKind(line) !== 'service') {
+                <mat-form-field class="line-qty" appearance="outline">
+                  <mat-label>Quantity</mat-label>
+                  <button
+                    matIconPrefix
+                    mat-icon-button
+                    type="button"
+                    class="stepper-btn"
+                    [disabled]="line.controls.quantity.value <= 1"
+                    (click)="step(line.controls.quantity, -1, 1)"
+                    aria-label="Decrease quantity">
+                    <mat-icon>remove</mat-icon>
+                  </button>
+                  <input matInput type="number" min="1" formControlName="quantity" />
+                  <button
+                    matIconSuffix
+                    mat-icon-button
+                    type="button"
+                    class="stepper-btn"
+                    (click)="step(line.controls.quantity, 1, 1)"
+                    aria-label="Increase quantity">
+                    <mat-icon>add</mat-icon>
+                  </button>
+                </mat-form-field>
+              }
+
+              @if (lineKind(line) === 'service') {
+                <mat-form-field class="line-date" appearance="outline">
+                  <mat-label>Service Date</mat-label>
+                  <input matInput [matDatepicker]="picker" formControlName="deliveryDate" />
+                  <mat-datepicker-toggle matIconSuffix [for]="picker" />
+                  <mat-datepicker #picker />
+                </mat-form-field>
+                <mat-form-field class="line-time" appearance="outline">
+                  <mat-label>Time</mat-label>
+                  <input matInput [matTimepicker]="timepicker" formControlName="serviceTime" />
+                  <mat-timepicker-toggle matIconSuffix [for]="timepicker" />
+                  <mat-timepicker #timepicker />
+                </mat-form-field>
+              } @else {
+                <mat-form-field class="line-date" appearance="outline">
+                  <mat-label>Delivery Date</mat-label>
+                  <input matInput [matDatepicker]="picker" formControlName="deliveryDate" />
+                  <mat-datepicker-toggle matIconSuffix [for]="picker" />
+                  <mat-datepicker #picker />
+                </mat-form-field>
+              }
+
+              <span class="line-total">{{ lineTotal($index) | appCurrency }}</span>
+
+              <button
+                mat-icon-button
+                type="button"
+                class="line-remove"
+                aria-label="Remove line"
+                (click)="removeLine($index)">
+                <mat-icon>delete</mat-icon>
+              </button>
+            </div>
+            @if (isSelectionInactive(line)) {
+              <p class="line-error">
+                This {{ lineKind(line) === 'service' ? 'service' : 'product' }} is currently inactive.
+              </p>
+            }
+          </div>
+        } @empty {
+          <p class="muted">No products or services.</p>
+        }
+      </div>
+
+      <button mat-stroked-button type="button" class="add-line" (click)="addLine()">
+        <mat-icon>add</mat-icon>
+        Add product/service
+      </button>
+    </section>
+
+    <section class="section">
+      <mat-form-field appearance="outline" class="full">
+        <mat-label>Note</mat-label>
+        <textarea matInput rows="2" formControlName="note"></textarea>
+      </mat-form-field>
+    </section>
+  </form>
+
+  <div mat-dialog-actions appDialogActions class="dialog-actions">
+    <span class="total">Total: <strong>{{ orderTotal() | appCurrency }}</strong></span>
+    <span class="spacer"></span>
+    <button mat-flat-button color="primary" (click)="onSave()" [disabled]="isSaving()">
+      @if (isSaving()) {
+        <mat-spinner diameter="20" />
+      } @else {
+        Save changes
+      }
+    </button>
+  </div>
+</app-dialog-shell>

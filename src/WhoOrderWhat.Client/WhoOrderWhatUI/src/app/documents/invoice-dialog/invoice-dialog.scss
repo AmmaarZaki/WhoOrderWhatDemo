@@ -1,0 +1,13 @@
+:host {
+  display: block;
+}
+
+.doc-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.doc-actions .spacer {
+  flex: 1 1 auto;
+}

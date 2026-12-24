@@ -1,0 +1,49 @@
+<app-dialog-shell title="Add product">
+  <form [formGroup]="form" class="product-form">
+    <mat-form-field appearance="outline">
+      <mat-label>Name</mat-label>
+      <input matInput formControlName="name" />
+      @if (form.controls.name.touched && form.controls.name.hasError('required')) {
+        <mat-error>Name is required.</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="price-field">
+      <mat-label>Price</mat-label>
+      <button
+        matIconPrefix
+        mat-icon-button
+        type="button"
+        class="stepper-btn"
+        [disabled]="form.controls.price.value <= 0"
+        (click)="step(form.controls.price, -1, 0)"
+        aria-label="Decrease price">
+        <mat-icon>remove</mat-icon>
+      </button>
+      <input matInput type="number" min="0" step="0.01" formControlName="price" />
+      <button
+        matIconSuffix
+        mat-icon-button
+        type="button"
+        class="stepper-btn"
+        (click)="step(form.controls.price, 1, 0)"
+        aria-label="Increase price">
+        <mat-icon>add</mat-icon>
+      </button>
+      @if (form.controls.price.hasError('min')) {
+        <mat-error>Price can't be negative.</mat-error>
+      }
+    </mat-form-field>
+  </form>
+
+  <div mat-dialog-actions appDialogActions class="dialog-actions">
+    <span class="spacer"></span>
+    <button mat-flat-button color="primary" (click)="onSave()" [disabled]="isSaving()">
+      @if (isSaving()) {
+        <mat-spinner diameter="20" />
+      } @else {
+        Add product
+      }
+    </button>
+  </div>
+</app-dialog-shell>

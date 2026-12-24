@@ -1,0 +1,256 @@
+<mat-card appearance="outlined">
+  @if (!embedded()) {
+    <mat-card-header>
+      <mat-card-title>Create order</mat-card-title>
+      <mat-card-subtitle>Pick or add a customer, then confirm the products and services.</mat-card-subtitle>
+    </mat-card-header>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="onSubmit()">
+    <mat-card-content class="content">
+      <!-- Customer -->
+      <mat-button-toggle-group class="mode-toggle" formControlName="customerMode" aria-label="Customer mode">
+        <mat-button-toggle value="existing">Existing customer</mat-button-toggle>
+        <mat-button-toggle value="new">New customer</mat-button-toggle>
+      </mat-button-toggle-group>
+
+      @if (customerMode() === 'existing') {
+        <mat-form-field class="full-width" appearance="outline">
+          <mat-label>Customer</mat-label>
+          <mat-select formControlName="customerId">
+            @for (customer of customers(); track customer.id) {
+              <mat-option [value]="customer.id">
+                {{ customer.name }}@if (customer.email) { <span class="muted">&nbsp;({{ customer.email }})</span> }
+              </mat-option>
+            }
+          </mat-select>
+          @if (form.controls.customerId.touched && form.controls.customerId.hasError('required')) {
+            <mat-error>Select a customer.</mat-error>
+          }
+        </mat-form-field>
+      } @else {
+        @if (similarCustomers().length > 0) {
+          <div class="unmatched" role="status">
+            <mat-icon>help_outline</mat-icon>
+            <span class="unmatched-text">Did you mean an existing customer?</span>
+            @for (customer of similarCustomers(); track customer.id) {
+              <button mat-stroked-button type="button" (click)="useCustomer(customer)">{{ customer.name }}</button>
+            }
+            <button mat-button type="button" (click)="keepAsNewCustomer()">No, add as new</button>
+          </div>
+        }
+        <div class="new-customer" formGroupName="newCustomer">
+          <mat-form-field class="full-width" appearance="outline">
+            <mat-label>Name</mat-label>
+            <input matInput formControlName="name" />
+            @if (
+              form.controls.newCustomer.controls.name.touched &&
+              form.controls.newCustomer.controls.name.hasError('required')
+            ) {
+              <mat-error>Name is required.</mat-error>
+            }
+          </mat-form-field>
+          <mat-form-field class="full-width" appearance="outline">
+            <mat-label>Email (optional)</mat-label>
+            <input matInput type="email" formControlName="email" />
+            @if (
+              form.controls.newCustomer.controls.email.touched &&
+              form.controls.newCustomer.controls.email.hasError('email')
+            ) {
+              <mat-error>Enter a valid email.</mat-error>
+            }
+          </mat-form-field>
+          <mat-form-field class="full-width" appearance="outline">
+            <mat-label>Phone (optional)</mat-label>
+            <input matInput formControlName="phone" />
+            @if (
+              form.controls.newCustomer.controls.phone.touched &&
+              form.controls.newCustomer.controls.phone.hasError('phone')
+            ) {
+              <mat-error>Enter a valid phone number.</mat-error>
+            }
+          </mat-form-field>
+          <mat-form-field class="full-width" appearance="outline">
+            <mat-label>Address (optional)</mat-label>
+            <input matInput formControlName="address" />
+          </mat-form-field>
+        </div>
+      }
+
+      <!-- Order lines: products and services share one list -->
+      <div class="lines" formArrayName="lines">
+        @for (line of lines.controls; track line) {
+          <div class="line" [formGroupName]="$index">
+            @if (needsMatching(line)) {
+              <div class="unmatched" role="status">
+                <mat-icon>help_outline</mat-icon>
+                <span class="unmatched-text">
+                  <strong>“{{ line.controls.unmatchedName.value }}”</strong> isn't in your catalogue. Pick an existing
+                  item below, or add it:
+                </span>
+                <button mat-stroked-button type="button" (click)="addAsNew(line, 'product')">As a product</button>
+                <button mat-stroked-button type="button" (click)="addAsNew(line, 'service')">As a service</button>
+              </div>
+            }
+            <div class="line-fields" [class.line-fields--service]="lineKind(line) === 'service'">
+              <mat-form-field class="line-product" appearance="outline">
+                <mat-label>Product / Service</mat-label>
+                <mat-select
+                  formControlName="selection"
+                  (selectionChange)="onSelectionChange(line, $event.value)">
+                  <mat-select-trigger>{{ selectionName(line) }}</mat-select-trigger>
+                  @if (line.controls.unmatchedName.value; as name) {
+                    <mat-optgroup label="Add to your catalogue">
+                      <mat-option value="product:new">{{ name }} (new product)</mat-option>
+                      <mat-option value="service:new">{{ name }} (new service)</mat-option>
+                    </mat-optgroup>
+                  }
+                  <mat-optgroup label="Products">
+                    @for (product of products(); track product.id) {
+                      <mat-option [value]="'product:' + product.id">
+                        {{ product.name }} — {{ product.price | appCurrency }}
+                      </mat-option>
+                    }
+                  </mat-optgroup>
+                  <mat-optgroup label="Services">
+                    @for (service of services(); track service.id) {
+                      <mat-option [value]="'service:' + service.id">
+                        {{ service.name }} — {{ service.price | appCurrency }}
+                      </mat-option>
+                    }
+                  </mat-optgroup>
+                </mat-select>
+                @if (line.controls.selection.touched && line.controls.selection.hasError('required')) {
+                  <mat-error>Select a product or service.</mat-error>
+                }
+              </mat-form-field>
+
+              <mat-form-field class="line-price" appearance="outline">
+                <mat-label>Price</mat-label>
+                <button
+                  matIconPrefix
+                  mat-icon-button
+                  type="button"
+                  class="stepper-btn"
+                  [disabled]="line.controls.price.value <= 0"
+                  (click)="step(line.controls.price, -1, 0)"
+                  aria-label="Decrease price">
+                  <mat-icon>remove</mat-icon>
+                </button>
+                <input matInput type="number" min="0" step="0.01" formControlName="price" />
+                <button
+                  matIconSuffix
+                  mat-icon-button
+                  type="button"
+                  class="stepper-btn"
+                  (click)="step(line.controls.price, 1, 0)"
+                  aria-label="Increase price">
+                  <mat-icon>add</mat-icon>
+                </button>
+              </mat-form-field>
+
+              @if (lineKind(line) !== 'service') {
+                <mat-form-field class="line-qty" appearance="outline">
+                  <mat-label>Quantity</mat-label>
+                  <button
+                    matIconPrefix
+                    mat-icon-button
+                    type="button"
+                    class="stepper-btn"
+                    [disabled]="line.controls.quantity.value <= 1"
+                    (click)="step(line.controls.quantity, -1, 1)"
+                    aria-label="Decrease quantity">
+                    <mat-icon>remove</mat-icon>
+                  </button>
+                  <input matInput type="number" min="1" formControlName="quantity" />
+                  <button
+                    matIconSuffix
+                    mat-icon-button
+                    type="button"
+                    class="stepper-btn"
+                    (click)="step(line.controls.quantity, 1, 1)"
+                    aria-label="Increase quantity">
+                    <mat-icon>add</mat-icon>
+                  </button>
+                </mat-form-field>
+              }
+
+              @if (lineKind(line) === 'service') {
+                <mat-form-field class="line-date" appearance="outline">
+                  <mat-label>Service Date</mat-label>
+                  <input matInput [matDatepicker]="picker" formControlName="deliveryDate" />
+                  <mat-datepicker-toggle matIconSuffix [for]="picker" />
+                  <mat-datepicker #picker />
+                </mat-form-field>
+                <mat-form-field class="line-time" appearance="outline">
+                  <mat-label>Time</mat-label>
+                  <input matInput [matTimepicker]="timepicker" formControlName="serviceTime" />
+                  <mat-timepicker-toggle matIconSuffix [for]="timepicker" />
+                  <mat-timepicker #timepicker />
+                </mat-form-field>
+              } @else {
+                <mat-form-field class="line-date" appearance="outline">
+                  <mat-label>Delivery Date</mat-label>
+                  <input matInput [matDatepicker]="picker" formControlName="deliveryDate" />
+                  <mat-datepicker-toggle matIconSuffix [for]="picker" />
+                  <mat-datepicker #picker />
+                </mat-form-field>
+              }
+
+              <span class="line-total">{{ lineTotal($index) | appCurrency }}</span>
+
+              <button
+                mat-icon-button
+                type="button"
+                class="line-remove"
+                aria-label="Remove line"
+                (click)="removeLine($index)">
+                <mat-icon>delete</mat-icon>
+              </button>
+            </div>
+            @if (isNew(line.controls.selection.value) && line.controls.price.invalid) {
+              <p class="line-error">Set a price to add “{{ line.controls.unmatchedName.value }}” to your catalogue.</p>
+            }
+            @if (isSelectionInactive(line)) {
+              <p class="line-error">
+                This {{ lineKind(line) === 'service' ? 'service' : 'product' }} is currently inactive.
+              </p>
+            }
+          </div>
+        }
+
+        @if (lines.length === 0) {
+          <p class="empty">No items yet. Extract a DM above, or add a product/service manually.</p>
+        }
+      </div>
+
+      <button mat-stroked-button type="button" class="add-line" (click)="addLine()">
+        <mat-icon>add</mat-icon>
+        Add product/service
+      </button>
+
+      <mat-form-field class="full-width" appearance="outline">
+        <mat-label>Notes (optional)</mat-label>
+        <textarea matInput rows="2" formControlName="notes"></textarea>
+      </mat-form-field>
+    </mat-card-content>
+
+    <mat-card-actions class="actions" align="end">
+      <span class="total">Total: <strong>{{ orderTotal() | appCurrency }}</strong></span>
+      @if (embedded()) {
+        <span class="actions-spacer"></span>
+      }
+      <button
+        mat-flat-button
+        color="primary"
+        type="submit"
+        [disabled]="form.invalid || lines.length === 0 || isSaving()">
+        @if (isSaving()) {
+          <mat-spinner diameter="20" />
+        } @else {
+          Create order
+        }
+      </button>
+    </mat-card-actions>
+  </form>
+</mat-card>

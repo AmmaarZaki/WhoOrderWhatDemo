@@ -1,0 +1,49 @@
+<div class="layout">
+  <mat-toolbar class="topbar">
+    <div class="brand">
+      <mat-icon>shopping_bag</mat-icon>
+      <span class="brand-name">WhoOrderWhat</span>
+    </div>
+    <span class="topbar-title">{{ currentTitle() }}</span>
+    <span class="topbar-spacer"></span>
+    @if (workspace(); as current) {
+      <span class="topbar-business">{{ current.business.name }}</span>
+    }
+  </mat-toolbar>
+
+  <div class="demo-banner" role="note">
+    @if (workspace(); as current) {
+      <span class="demo-text">
+        <strong>Demo.</strong> This data is private to you and resets after {{ current.idleHours }} hours without use.
+      </span>
+      @if (confirmingReset()) {
+        <span class="demo-actions">
+          <span>Discard your changes?</span>
+          <button type="button" class="demo-link" [disabled]="isResetting()" (click)="resetData()">Yes, reset</button>
+          <button type="button" class="demo-link" [disabled]="isResetting()" (click)="confirmingReset.set(false)">Cancel</button>
+        </span>
+      } @else {
+        <span class="demo-actions">
+          <button type="button" class="demo-link" (click)="confirmingReset.set(true)">Reset data</button>
+          <a class="demo-link" [href]="gitHubUrl" target="_blank" rel="noopener">GitHub</a>
+        </span>
+      }
+    } @else {
+      <span class="demo-text"><strong>The demo server can't be reached.</strong> It may still be waking up.</span>
+      <button type="button" class="demo-link" (click)="retry()">Try again</button>
+    }
+  </div>
+
+  <main class="page">
+    <router-outlet />
+  </main>
+
+  <nav class="bottom-nav" aria-label="Main navigation">
+    @for (nav of navigate(); track nav.path) {
+      <a class="bottom-nav-link" [routerLink]="nav.path" routerLinkActive="active-link">
+        <mat-icon>{{ nav.icon }}</mat-icon>
+        <span class="bottom-nav-label">{{ nav.name }}</span>
+      </a>
+    }
+  </nav>
+</div>

@@ -1,0 +1,19 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "api",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "src/WhoOrderWhat.WebApi", "--launch-profile", "http"],
+      "port": 5026,
+      "autoPort": false
+    },
+    {
+      "name": "ui",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "src/WhoOrderWhat.Client/WhoOrderWhatUI", "start", "--", "--port", "4300"],
+      "port": 4300,
+      "autoPort": false
+    }
+  ]
+}

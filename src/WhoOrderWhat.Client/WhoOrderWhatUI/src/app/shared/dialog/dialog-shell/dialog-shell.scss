@@ -1,0 +1,48 @@
+:host {
+  /* Lay the shell out as a flex column bounded to the dynamic viewport, so the body is the
+     only scrolling region and the title + footer actions stay pinned and on-screen no matter
+     how long the content is. dvh accounts for the mobile browser's address bar; the plain-vh
+     line is a fallback for browsers without dvh. This self-caps rather than relying on the
+     dialog pane's height flowing through the intermediate component host. */
+  display: flex;
+  flex-direction: column;
+  max-height: 92vh;
+  max-height: 92dvh;
+  position: relative;
+}
+
+.shell-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  /* Above sticky headers/footers projected into the content. */
+  z-index: 10;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.shell-title {
+  padding-right: 2.5rem;
+  /* Fixed-height row at the top of the column (never shrinks). */
+  flex: 0 0 auto;
+}
+
+.shell-content {
+  padding-top: 0.5rem;
+  /* The single scrolling region: flex-fills the space left by the title + actions and
+     scrolls internally. max-height:none clears Material's default cap so flex controls it. */
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  overflow: auto;
+}
+
+/* Keep the projected footer actions pinned at the bottom of the column (never shrink). */
+:host ::ng-deep .mat-mdc-dialog-actions {
+  flex: 0 0 auto;
+}
+
+/* Flatten any card projected into a dialog so there's no nested border/shadow. */
+.shell-content ::ng-deep .mat-mdc-card {
+  border: none;
+  box-shadow: none;
+}

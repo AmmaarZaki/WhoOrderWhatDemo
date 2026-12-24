@@ -1,0 +1,108 @@
+/* The fields of one order line, shared by the create and edit order forms. `@use` it from a component
+   stylesheet.
+
+   Every line uses the same columns, whatever it holds, so the fields line up from row to row:
+   item · price · amount (quantity, or a service's date) · when (delivery date, or a service's time) */
+
+.line-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px 152px 152px 76px 48px;
+  grid-template-areas: 'item price amount when total remove';
+  align-items: start;
+  gap: 0.5rem 0.75rem;
+}
+
+.line-fields mat-form-field {
+  width: 100%;
+  min-width: 0;
+}
+
+.line-product {
+  grid-area: item;
+}
+
+.line-price {
+  grid-area: price;
+}
+
+.line-qty,
+.line-fields--service .line-date {
+  grid-area: amount;
+}
+
+.line-date,
+.line-time {
+  grid-area: when;
+}
+
+/* The total and the bin sit level with the 56px-high boxes, not with the space for errors below them. */
+.line-total {
+  grid-area: total;
+  line-height: 56px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.line-fields button.line-remove {
+  --mdc-icon-button-icon-color: var(--mat-sys-error);
+  grid-area: remove;
+  justify-self: end;
+  margin-top: 8px;
+  color: var(--mat-sys-error);
+}
+
+.line-error {
+  margin: -0.4rem 0 0.25rem;
+  color: var(--mat-sys-error);
+  font-size: 0.8rem;
+}
+
+/* The − / + steppers replace the native number spinners; the number is centred between them.
+   The price column leaves room for 999.99. */
+.line-price input[type='number'],
+.line-qty input[type='number'] {
+  -moz-appearance: textfield;
+  text-align: center;
+}
+
+.line-price input[type='number']::-webkit-inner-spin-button,
+.line-price input[type='number']::-webkit-outer-spin-button,
+.line-qty input[type='number']::-webkit-inner-spin-button,
+.line-qty input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* Let the fields shrink to their column (MDC defaults the infix to a fixed width). */
+.line-fields ::ng-deep .mat-mdc-form-field-infix {
+  width: auto;
+  min-width: 0;
+}
+
+.stepper-btn {
+  flex-shrink: 0;
+}
+
+/* Tablet: the item gets its own row, above three equal columns. */
+@media (max-width: 900px) {
+  .line-fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-areas:
+      'item item item'
+      'price amount when'
+      'total total remove';
+    gap: 0.25rem 0.5rem;
+  }
+}
+
+/* Phone: two equal columns so nothing overflows a narrow screen. */
+@media (max-width: 599px) {
+  .line-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      'item item'
+      'price amount'
+      'when when'
+      'total remove';
+  }
+}

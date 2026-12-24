@@ -1,0 +1,44 @@
+# ---- .NET build output ----
+[Bb]in/
+[Oo]bj/
+[Oo]ut/
+[Dd]ebug/
+[Rr]elease/
+*.dll
+*.pdb
+msbuild.log
+msbuild.err
+msbuild.wrn
+
+# ---- NuGet ----
+*.nupkg
+*.snupkg
+.nuget/
+project.lock.json
+project.assets.json
+
+# ---- Test / coverage ----
+[Tt]est[Rr]esult*/
+coverage/
+*.coverage
+*.trx
+
+# ---- IDE: Rider / JetBrains ----
+.idea/
+*.sln.iml
+*.DotSettings.user
+
+# ---- IDE: Visual Studio / VS Code ----
+.vs/
+*.user
+*.suo
+.vscode/
+
+# ---- OS files ----
+.DS_Store
+Thumbs.db
+
+# ---- Angular ----
+node_modules/
+dist/
+.angular/
